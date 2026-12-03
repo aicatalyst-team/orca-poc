@@ -21,11 +21,59 @@ filesystem and network policy.
 
 ## Usage
 
+### OpenShell Gateway setup
+
+The POC requires the OpenShell CLI installed locally and access to an OpenShell Gateway.
+
+You may use an OpeShell Gateway installation on your local machine, on Kubernetes or a corporate or a cloud instance. Setting up locally or in kuberntes is well documented in the [OpenShell docs](https://docs.nvidia.com/openshell/about/installation).
+
+Check the status with:
+
+```bash
+openshell status
+```
+
+### OpenShell Policy, Profile and Providers
+
+An OpenShell Policy will be driven off a main Policy file, with additional permissions granted in Profile objects. An OpenShell Provider is an object that provides a credential in to this Profile.
+
+This is a highly secure way of supplying API keys (e.g foc Codex or Claude) in to an OpenShell sandbox in such a way that they cannot be leaked by an agent. Inside the Sandbox the key is shown as a masked value, and is dynamically replaced as the API is called.
+
+In this POC we have a set of profiles for Open AI API, Claude API, Gemini API and GitHub API. You can see a lint and import each one like:
+
+```bash
+openshell profile lint -f profiles/openai.yaml
+
+openshell profile import -f profiles/openai.yaml
+
+openshell profile list
+```
+
+Building on top of these we [configure Providers](https://docs.nvidia.com/openshell/how-it-works/providers/overview) by adding a credential to replace the env var in each profile. You will generally name the Provider with a prefix containing the owner of the credential.
+
+```bash
+OPENAI_API_KEY=<your Open AI key>
+
+openshell provider create --name "$USER-openai" --type openai --credential OPENAI_API_KEY=$OPENAI_API_KEY
+
+openshell provider list
+```
+
+### Deploying Orca Server
+
+Once the OpenShell setup is complete, you can start the Orca Server install.
+
+It will use the image `quay.io/aicatalyst/orca-server:latest` built from Dockerfile.
+
 ```sh
-./build.sh quay.io/aicatalyst/orca-server:latest   # build + push
-ORCA_SERVER_IMAGE=quay.io/aicatalyst/orca-server:latest ./server.sh up
+# Only add in the Providers you have created
+ORCA_SERVER_PROVIDERS="$USER-antigravity $USER-github $USER-openai" ./server.sh up
 ./server.sh link    # print the desktop pairing link (asks the running serve)
 ```
+
+### Launch Orca Desktop locally
+
+Depending on the OS you run you can find the instructions to launch in the [install docs](https://orca.dev/docs/install).
 
 Then in Orca desktop: New Workspace → Add host → server panel → paste the
 access link. Pairing state (E2EE keypair, device tokens) lives under `/sandbox`

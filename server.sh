@@ -6,8 +6,8 @@
 #   start    restart a stopped sandbox and the forward
 #   destroy  delete the sandbox and the forward (pairing state is lost)
 #
-# Required for `up`: ORCA_SERVER_IMAGE=<registry ref you pushed>
 # Optional:
+#   ORCA_SERVER_IMAGE       the image built by build.sh (default: quay.io/aicatalyst/orca-server:latest)
 #   ORCA_SERVER_SANDBOX     sandbox name        (default: orca-server)
 #   ORCA_SERVER_PORT         serve port in the sandbox (default: 6768, Orca's
 #                           default)
@@ -16,7 +16,7 @@
 #   ORCA_SERVER_PROVIDERS    space-separated provider names to attach
 #   ORCA_SERVER_POLICY       path to a custom sandbox policy YAML
 set -euo pipefail
-
+IMAGE="${ORCA_SERVER_IMAGE:-quay.io/aicatalyst/orca-server:latest}"
 OPENSHELL="${OPENSHELL_BIN:-$HOME/.local/bin/openshell}"
 SANDBOX_NAME="${ORCA_SERVER_SANDBOX:-orca-server}"
 PORT="${ORCA_SERVER_PORT:-6768}"
@@ -88,7 +88,6 @@ sandbox_phase() {
 }
 
 cmd_up() {
-  local image="${ORCA_SERVER_IMAGE:?Set ORCA_SERVER_IMAGE to the registry ref you pushed (see build.sh)}"
   local phase
   phase="$(sandbox_phase || true)"
   if [ "${phase}" = "Ready" ]; then
@@ -97,8 +96,8 @@ cmd_up() {
     echo ">> sandbox exists (${phase}); starting it"
     "${OPENSHELL}" sandbox start "${SANDBOX_NAME}"
   else
-    echo ">> creating sandbox ${SANDBOX_NAME} from ${image}"
-    "${OPENSHELL}" sandbox create "${create_args[@]}" --from "${image}" -- "${serve_cmd[@]}"
+    echo ">> creating sandbox ${SANDBOX_NAME} from ${IMAGE}"
+    "${OPENSHELL}" sandbox create "${create_args[@]}" --from "${IMAGE}" -- "${serve_cmd[@]}"
   fi
   start_forward
   cat <<EOF
