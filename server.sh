@@ -14,8 +14,9 @@
 #   ORCA_SERVER_FORWARD_PORT local forward port (default: 6769 — NOT 6768: the
 #                           local Orca desktop's own runtime claims 6768)
 #   ORCA_SERVER_PROVIDERS    space-separated provider names to attach
-#   ORCA_SERVER_POLICY       path to a custom sandbox policy YAML
+#   ORCA_SERVER_POLICY       path to a custom sandbox policy YAML (default: policy.yaml beside this script)
 set -euo pipefail
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 IMAGE="${ORCA_SERVER_IMAGE:-quay.io/aicatalyst/orca-server:latest}"
 OPENSHELL="${OPENSHELL_BIN:-$HOME/.local/bin/openshell}"
 SANDBOX_NAME="${ORCA_SERVER_SANDBOX:-orca-server}"
@@ -31,9 +32,7 @@ create_args=(--name "${SANDBOX_NAME}" --detach --restart-policy always)
 for provider in ${ORCA_SERVER_PROVIDERS:-}; do
   create_args+=(--provider "${provider}")
 done
-if [ -n "${ORCA_SERVER_POLICY:-}" ]; then
-  create_args+=(--policy "${ORCA_SERVER_POLICY}")
-fi
+create_args+=(--policy "${ORCA_SERVER_POLICY:-${SCRIPT_DIR}/policy.yaml}")
 
 start_forward() {
   mkdir -p "${STATE_DIR}"

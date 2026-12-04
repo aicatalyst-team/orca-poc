@@ -1,6 +1,7 @@
 # Base sandbox policy for the Orca server sandbox.
 #
-# Passed via ORCA_SERVER_POLICY at `server.sh up` (sandbox create --policy).
+# Passed by default at `server.sh up` (sandbox create --policy); override the
+# path with ORCA_SERVER_POLICY.
 # It OVERRIDES the built-in default policy, so the default filesystem rules
 # are replicated below — do not drop them. Credential-provider network rules
 # (ORCA_SERVER_PROVIDERS) compose on top of this base and are not needed here.
@@ -61,5 +62,65 @@ network_policies:
           - allow:
               method: POST
               path: /**/git-upload-pack
+    binaries:
+      - path: /usr/local/orca-server/runtimes/node-*/bin/node
+  orca_ghusercontent:
+    name: orca_ghusercontent
+    endpoints:
+      - host: release-assets.githubusercontent.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        access: read-only
+    binaries:
+      - path: /usr/local/orca-server/runtimes/node-*/bin/node
+  orca_properauth_img:
+    name: orca_properauth_img
+    endpoints:
+      - host: img.propelauth.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        access: read-only
+    binaries:
+      - path: /usr/local/orca-server/runtimes/node-*/bin/node
+  orca_cloudflare_challenge:
+    name: orca_cloudflare_challenge
+    endpoints:
+      - host: challenges.cloudflare.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        access: read-write
+    binaries:
+      - path: /usr/local/orca-server/runtimes/node-*/bin/node
+  orca_connector:
+    name: orca_connector
+    endpoints:
+      - host: connector.orca.dev
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        access: read-write
+    binaries:
+      - path: /usr/local/orca-server/runtimes/node-*/bin/node
+  orca_login:
+    name: orca_login
+    endpoints:
+      - host: login.onorca.dev
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        access: read-write
+    binaries:
+      - path: /usr/local/orca-server/runtimes/node-*/bin/node
+  orca_auth:
+    name: orca_auth
+    endpoints:
+      - host: auth.onorca.dev
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        access: read-write
     binaries:
       - path: /usr/local/orca-server/runtimes/node-*/bin/node

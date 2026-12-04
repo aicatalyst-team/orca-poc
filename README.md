@@ -7,7 +7,7 @@ filesystem and network policy.
 
 ## Files
 
-- `Dockerfile` — Debian 13 + git + Node/Codex + the checksum-pinned
+- `Dockerfile` — Debian 13 + git + Node/Codex + Antigravity CLI + the checksum-pinned
   [`orca-server-linux-x64`][bundle] release bundle. The bundle ships its own
   Node (glibc-only deps, no GUI stack), so no Electron libraries are needed.
 - `build.sh` — builds the base image, applies `openshell-build-image` on top,
@@ -15,7 +15,8 @@ filesystem and network policy.
 - `server.sh` — sandbox lifecycle: `up`, `link`, `stop`, `start`, `destroy`.
 - `policy.yaml` — base sandbox policy adding the bundled Orca node to the
   `api.openai.com` and `github.com` network rules (see the Codex gotcha below).
-  Pass with `ORCA_SERVER_POLICY=policy.yaml` on `up`.
+  Applied automatically when a sandbox is created; override with
+  `ORCA_SERVER_POLICY=path/to/policy.yaml`.
 
 [bundle]: https://github.com/stablyai/orca/releases/latest
 
@@ -37,9 +38,9 @@ openshell status
 
 An OpenShell Policy will be driven off a main Policy file, with additional permissions granted in Profile objects. An OpenShell Provider is an object that provides a credential in to this Profile.
 
-This is a highly secure way of supplying API keys (e.g foc Codex or Claude) in to an OpenShell sandbox in such a way that they cannot be leaked by an agent. Inside the Sandbox the key is shown as a masked value, and is dynamically replaced as the API is called.
+This is a highly secure way of supplying API keys (e.g for Codex or Claude) in to an OpenShell sandbox in such a way that they cannot be leaked by an agent. Inside the Sandbox the key is shown as a masked value, and is dynamically replaced as the API is called.
 
-In this POC we have a set of profiles for Open AI API, Claude API, Gemini API and GitHub API. You can see a lint and import each one like:
+In this POC we have a set of [profiles](./profiles) for Open AI API, Claude API, Gemini API and GitHub API. You can lint and import each one like:
 
 ```bash
 openshell profile lint -f profiles/openai.yaml
@@ -71,13 +72,29 @@ ORCA_SERVER_PROVIDERS="$USER-antigravity $USER-github $USER-openai" ./server.sh 
 ./server.sh link    # print the desktop pairing link (asks the running serve)
 ```
 
-### Launch Orca Desktop locally
+> Using `./server.sh up` loads the local policy.yaml in to the sandbox. An alternative policy can be loaded by setting 'ORCA_SERVER_POLICY'. 
+
+## Launch Orca Desktop locally
 
 Depending on the OS you run you can find the instructions to launch in the [install docs](https://orca.dev/docs/install).
 
 Then in Orca desktop: New Workspace → Add host → server panel → paste the
 access link. Pairing state (E2EE keypair, device tokens) lives under `/sandbox`
 and is destroyed with the sandbox; recreating means re-pairing.
+
+### Accessing the browser inside the sandbox
+
+When using the browser, access to the internet will use the sandbox's OpenShell certificate authority.
+
+To save this CA from the sanbox to your local system, use:
+
+```bash
+openshell sandbox exec -n orca-server --no-tty --   cat /run/openshell-supervisor-ca/material/ca.crt > /tmp/orca-openshell-ca.crt
+
+certutil -d sql:"$HOME/.pki/nssdb" -A -t "C,,"   -n "OpenShell orca-server" -i /tmp/orca-openshell-ca.crt
+```
+
+You will need to restart the Orca desktop again to use this.
 
 ## Prerequisites and gotchas
 
@@ -86,9 +103,10 @@ and is destroyed with the sandbox; recreating means re-pairing.
   tag is invisible to it. A private registry needs pull credentials on the
   cluster; a public repo works (the image itself contains no secrets).
 - **Attach your credential providers and network policy.** Pass provider names
-  via `ORCA_SERVER_PROVIDERS="my-codex-provider"`, and/or a policy file via
-  `ORCA_SERVER_POLICY=path/to/policy.yaml` — `sandbox create` applies both at
-  creation. Allow at least `api.openai.com` (Codex) and `github.com` (clones,
+  via `ORCA_SERVER_PROVIDERS="my-codex-provider"`. `sandbox create` applies the
+  bundled policy at creation; use `ORCA_SERVER_POLICY=path/to/policy.yaml` to
+  override it. Existing sandboxes retain their current policy. Allow at least
+  `api.openai.com` (Codex) and `github.com` (clones,
   pushes). The serve port itself is reached through the forward, not the
   network policy.
 - **The desktop connects via `localhost:6769`** (the `forward service` tunnel;
@@ -143,7 +161,7 @@ and is destroyed with the sandbox; recreating means re-pairing.
   `agentModelCatalog.discovery` failing with `ECONNRESET`/`EACCES`). Fix on a
   live sandbox with
   `openshell policy update orca-server --add-endpoint api.openai.com:443:read-write:rest --binary '/usr/local/orca-server/runtimes/node-*/bin/node' --wait`,
-  or bake it in at creation with `ORCA_SERVER_POLICY=policy.yaml`.
+  or use the bundled policy when creating a sandbox.
 - **Getting the access link with `--detach`:** detached serve output isn't in
   `openshell logs`. `./server.sh link` handles it: it runs
   `orca pair --address localhost` inside the sandbox (the CLI lives at
