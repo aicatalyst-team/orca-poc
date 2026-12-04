@@ -22,11 +22,20 @@ RUN apt-get update \
     git \
     procps \
     util-linux \
+    bubblewrap \
+    gh \
   && rm -rf /var/lib/apt/lists/*
 
 # Node for the Codex agent CLI. The Orca server bundles its own separate Node.
 COPY --from=node:22-bookworm-slim /usr/local/ /usr/local/
 RUN npm install -g @openai/codex && npm cache clean --force
+
+# Install the Antigravity CLI where the OpenShell provider profile expects it.
+# Keep the installer's staging files and shell configuration out of the image.
+RUN curl -fsSL -o /tmp/install-agy.sh https://antigravity.google/cli/install.sh \
+  && HOME=/tmp/agy-install bash /tmp/install-agy.sh --dir /usr/local/bin \
+  && /usr/local/bin/agy --version \
+  && rm -rf /tmp/install-agy.sh /tmp/agy-install
 
 # Orca server bundle, checksum-pinned to the release. Installed under
 # /usr/local, NOT /opt: OpenShell's default sandbox policy denies all access
@@ -43,3 +52,15 @@ RUN curl -fsSL -o /tmp/orca-server.tar.gz \
 
 # OpenShell mounts the persistent workspace here; HOME is set by the sandbox.
 RUN mkdir -p /sandbox
+
+RUN mkdir -p /etc/codex \
+  && printf '%s\n' \
+    'model_provider = "openshell_openai"' \
+    '' \
+    '[model_providers.openshell_openai]' \
+    'name = "OpenAI via OpenShell"' \
+    'base_url = "https://api.openai.com/v1"' \
+    'env_key = "OPENAI_API_KEY"' \
+    'wire_api = "responses"' \
+    'supports_websockets = false' \
+    > /etc/codex/config.toml
