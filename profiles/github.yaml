@@ -14,8 +14,8 @@
 #                    (Debian/Ubuntu `apt install git gh`, Alpine `apk add git github-cli`).
 # Credential scope:  GITHUB_TOKEN or GH_TOKEN, sent as a bearer authorization
 #                    header to the endpoints below and nowhere else.
-# Endpoint access:   api.github.com REST and GraphQL read-only; github.com
-#                    clone/fetch only. Push (git-receive-pack) stays denied.
+# Endpoint access:   api.github.com REST read-only; GraphQL queries and PR creation.
+#                    github.com clone/fetch only; push stays denied by this profile.
 # Smoke test:        openshell sandbox create --provider <name> -- \
 #                      git clone --depth 1 https://github.com/octocat/Hello-World.git /tmp/hw
 
@@ -45,8 +45,10 @@ endpoints:
     port: 443
     path: /graphql
     protocol: graphql
-    access: read-only
     enforcement: enforce
+    rules:
+      - allow: { operation_type: query }
+      - allow: { operation_type: mutation, fields: [createPullRequest] }
   # github.com is the git transport (clone / fetch by default). Git smart
   # HTTP needs POST to */git-upload-pack for clone/fetch, which the
   # read-only preset (GET/HEAD/OPTIONS) blocks. Spell the rules out so

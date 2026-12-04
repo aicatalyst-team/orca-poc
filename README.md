@@ -78,9 +78,31 @@ ORCA_SERVER_PROVIDERS="$USER-antigravity $USER-github $USER-openai" ./server.sh 
 
 Depending on the OS you run you can find the instructions to launch in the [install docs](https://orca.dev/docs/install).
 
-Then in Orca desktop: New Workspace → Add host → server panel → paste the
-access link. Pairing state (E2EE keypair, device tokens) lives under `/sandbox`
+### Adding the sandbox as a Remote Server
+
+Then in Orca desktop:
+
+New Workspace → Remote Hosts  → Remote Orca Servers → server panel → paste the
+access link  → Give the remote server a name (other than `localhost`) → Check the "I reach this address through an SSH tunnel"
+
+Pairing state (E2EE keypair, device tokens) lives under `/sandbox`
 and is destroyed with the sandbox; recreating means re-pairing.
+
+### Configure Agents
+
+In Settings → AI Capabilities → Agents choose the remote server in the top right.
+
+You will see it has detected Codex and Antigravity. Set one of them to be the default.
+
+### Configure Antigravity to use `GEMINI_API_KEY`
+
+While the sanbox has a masked verion of the `GEMINI_API_KEY` Antigravity will not use it by default.
+
+In Settings → AI Capabilities  → AI Provider Accounts choose the remote server in the top right.
+
+Under Antigravity choose `Sign In with: Gemini API Key`.
+**Do not** paste your key - instead Antigravity will pick up the masked value inside the sandbox.
+
 
 ### Accessing the browser inside the sandbox
 

@@ -30,6 +30,7 @@ filesystem_policy:
   read_write:
     - /tmp
     - /dev/null
+    - /dev/pts
 landlock:
   compatibility: best_effort
 network_policies:
@@ -72,26 +73,11 @@ network_policies:
         protocol: rest
         enforcement: enforce
         access: read-only
-    binaries:
-      - path: /usr/local/orca-server/runtimes/node-*/bin/node
-  orca_properauth_img:
-    name: orca_properauth_img
-    endpoints:
-      - host: img.propelauth.com
+      - host: raw.githubusercontent.com
         port: 443
         protocol: rest
         enforcement: enforce
         access: read-only
-    binaries:
-      - path: /usr/local/orca-server/runtimes/node-*/bin/node
-  orca_cloudflare_challenge:
-    name: orca_cloudflare_challenge
-    endpoints:
-      - host: challenges.cloudflare.com
-        port: 443
-        protocol: rest
-        enforcement: enforce
-        access: read-write
     binaries:
       - path: /usr/local/orca-server/runtimes/node-*/bin/node
   orca_connector:
@@ -112,12 +98,17 @@ network_policies:
         protocol: rest
         enforcement: enforce
         access: read-write
-    binaries:
-      - path: /usr/local/orca-server/runtimes/node-*/bin/node
-  orca_auth:
-    name: orca_auth
-    endpoints:
       - host: auth.onorca.dev
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        access: read-write
+      - host: img.propelauth.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        access: read-only
+      - host: challenges.cloudflare.com
         port: 443
         protocol: rest
         enforcement: enforce
